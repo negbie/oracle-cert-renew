@@ -727,7 +727,6 @@ func (c *Client) saveAndActivateConfig() error {
 
 	log.Println("Configuration verified")
 
-	// Activate configuration
 	log.Println("Activating configuration...")
 
 	resp, err = c.doRequest("POST", "/configuration/management?action=activate", nil)
@@ -743,6 +742,11 @@ func (c *Client) saveAndActivateConfig() error {
 	}
 
 	log.Println("Configuration activated")
+
+	// Activating configuration on Oracle SBC often drops existing HTTP keep-alive connections.
+	// We close idle connections here to force the HTTP client to establish a new connection
+	// for the next request (like unlock) instead of reusing a broken one which causes an EOF error.
+	c.httpClient.CloseIdleConnections()
 
 	return nil
 }
